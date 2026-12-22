@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- `retention.anonymize_after_days` is one value for the whole installation, like `retention.days`. `activity:anonymize` works across every brand, but the Settings page stored a window per brand, and the run used the one of the brand it was started under. A brand with a short window anonymised the rows of the others too, and that cannot be undone. The field is gone from the Settings page. The page says where the value lives.
+
+### Upgrading
+
+- **If you set the anonymisation window on the Settings page, set `ACTIVITY_ANONYMIZE_AFTER_DAYS` now.** The stored value is no longer read. Without the variable, a scheduled `activity:anonymize` without options stops with an error and anonymises nothing.
+- No migration. Rows stored for `retention.anonymize_after_days` in `brand_settings` can be deleted by hand.
+
 ## 1.7.0 — 2026-11-25
 
 ### Changed
