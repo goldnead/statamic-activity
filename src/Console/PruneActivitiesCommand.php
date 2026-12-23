@@ -51,6 +51,11 @@ class PruneActivitiesCommand extends Command
         $total = 0;
 
         foreach ($perType as $eventType => $days) {
+            // Null keeps this type forever. `(int) null` would be zero days.
+            if ($days === null) {
+                continue;
+            }
+
             $total += $this->pruneWhere(
                 fn ($query) => $query->where('event_type', $eventType)->where('occurred_at', '<', Carbon::now()->subDays((int) $days)),
                 $dryRun,

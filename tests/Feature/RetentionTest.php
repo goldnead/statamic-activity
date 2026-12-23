@@ -46,6 +46,16 @@ it('refuses a per-type window of zero and deletes nothing', function (): void {
     expect(ActivityModel::count())->toBe(2);
 });
 
+it('keeps a type forever when its own window is null', function (): void {
+    config()->set('activity.retention.per_event_type', ['marketing.email_opened' => null]);
+    Activity::record('marketing.email_opened', ['occurred_at' => now()->subDays(400)]);
+    Activity::record('account.login', ['occurred_at' => now()->subDays(400)]);
+
+    $this->artisan('activity:prune')->assertSuccessful();
+
+    expect(ActivityModel::pluck('event_type')->all())->toBe(['marketing.email_opened']);
+});
+
 it('keeps everything when retention is explicitly set to null', function (): void {
     config()->set('activity.retention.days', null);
     Activity::record('account.login', ['occurred_at' => now()->subYears(5)]);
