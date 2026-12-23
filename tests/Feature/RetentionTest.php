@@ -2,7 +2,9 @@
 
 use Goldnead\Activity\Facades\Activity;
 use Goldnead\Activity\Models\Activity as ActivityModel;
+use Goldnead\BrandContext\Facades\BrandContext;
 use Goldnead\IdentityContracts\Identity;
+use Illuminate\Support\Facades\DB;
 
 it('defaults to a 365 day window when nothing is configured', function (): void {
     expect(config('activity.retention.days'))->toBe(365);
@@ -23,7 +25,8 @@ it('refuses a window of zero or less and deletes nothing', function (mixed $valu
     $this->artisan('activity:prune')->assertFailed();
 
     expect(ActivityModel::count())->toBe(2);
-})->with([0, -5, '0', 'abc', '1.5', '']);
+    // true: `(int) true` wäre ein Tag. PHP_INT_MAX: subDays() kippt damit in die Zukunft.
+})->with([0, -5, '0', 'abc', '1.5', '', true, PHP_INT_MAX]);
 
 it('refuses a zero --days override whatever the config says', function (): void {
     Activity::record('account.login', ['occurred_at' => now()->subDays(400)]);
@@ -162,7 +165,7 @@ it('refuses a configured window that is not a whole number of at least one and r
     $this->artisan('activity:anonymize')->assertFailed();
 
     expect(ActivityModel::where('anonymized', true)->count())->toBe(0);
-})->with([0, '0', 'abc', -3, false]);
+})->with([0, '0', 'abc', -3, false, true, PHP_INT_MAX]);
 
 it('treats an empty configured window as no window', function (): void {
     config()->set('activity.retention.anonymize_after_days', '');
@@ -172,6 +175,34 @@ it('treats an empty configured window as no window', function (): void {
     $this->artisan('activity:anonymize')->assertFailed();
 
     expect(ActivityModel::where('anonymized', true)->count())->toBe(0);
+});
+
+it('stops the age run while a window from the old Settings page is still stored', function (): void {
+    config()->set('activity.retention.anonymize_after_days', 30);
+
+    $stored = DB::table('brand_settings')->insertGetId([
+        'brand_id' => BrandContext::currentId(),
+        'namespace' => 'activity',
+        'key' => 'retention.anonymize_after_days',
+        'value' => json_encode(365),
+    ]);
+
+    Activity::record('account.login', ['actor' => Identity::user(28, contactUuid: 'c-28'), 'occurred_at' => now()->subDays(100)]);
+    Activity::record('account.login', ['actor' => Identity::user(29), 'occurred_at' => now()->subDays(100)]);
+    $anonymised = fn (): int => ActivityModel::where('anonymized', true)->count();
+
+    $this->artisan('activity:anonymize')->assertFailed();
+    expect($anonymised())->toBe(0);
+
+    // Eine Löschbitte und eine ausdrückliche Frist hängen nicht an der alten Zahl.
+    $this->artisan('activity:anonymize', ['--contact' => 'c-28'])->assertSuccessful();
+    expect($anonymised())->toBe(1);
+    $this->artisan('activity:anonymize', ['--days' => 365])->assertSuccessful();
+    expect($anonymised())->toBe(1);
+
+    DB::table('brand_settings')->delete($stored);
+    $this->artisan('activity:anonymize')->assertSuccessful();
+    expect($anonymised())->toBe(2);
 });
 
 it('refuses a --days that is not a whole number of at least one and rewrites nothing', function (string $value): void {

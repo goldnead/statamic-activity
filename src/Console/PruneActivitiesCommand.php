@@ -3,6 +3,7 @@
 namespace Goldnead\Activity\Console;
 
 use Goldnead\Activity\Models\Activity;
+use Goldnead\Activity\Support\Settings;
 use Illuminate\Console\Command;
 use Illuminate\Support\Carbon;
 
@@ -35,11 +36,11 @@ class PruneActivitiesCommand extends Command
                 continue;
             }
 
-            if (filter_var($days, FILTER_VALIDATE_INT) === false || (int) $days < 1) {
+            if (! Settings::isWindow($days)) {
                 $this->components->error(sprintf(
                     'Retention window for "%s" is "%s": it must be a whole number of days, at least 1. Nothing was deleted.',
                     $name,
-                    is_scalar($days) ? (string) $days : gettype($days),
+                    is_scalar($days) && ! is_bool($days) ? (string) $days : gettype($days),
                 ));
 
                 return self::FAILURE;

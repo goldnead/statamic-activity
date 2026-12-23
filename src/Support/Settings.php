@@ -94,6 +94,21 @@ class Settings implements ProvidesSettings
     }
 
     /**
+     * Ob eine Aufbewahrungsfrist eine ganze Zahl von Tagen ist, mindestens 1.
+     *
+     * `true` ist keine: env() macht aus `ACTIVITY_RETENTION_DAYS=true` einen
+     * Bool, und `(int) true` hieße ein Tag. Die Obergrenze steht da, weil
+     * `subDays()` bei PHP_INT_MAX in die Zukunft kippt, und dann ist jede
+     * Zeile zu alt.
+     */
+    public static function isWindow(mixed $days): bool
+    {
+        return ! is_bool($days) && filter_var($days, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => 99_999_999],
+        ]) !== false;
+    }
+
+    /**
      * @return array<int, array{title: string, description: string, fields: array<int, array<string, mixed>>}>
      */
     public static function settingsGroups(): array

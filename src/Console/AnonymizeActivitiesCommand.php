@@ -3,9 +3,12 @@
 namespace Goldnead\Activity\Console;
 
 use Goldnead\Activity\Models\Activity;
+use Goldnead\Activity\Support\Settings;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /**
  * Erasure without amnesia: the personal fields go, the countable fact stays.
@@ -52,6 +55,20 @@ class AnonymizeActivitiesCommand extends Command
         $source = '--days';
 
         if ($days === null && ! $targeted) {
+            // Up to 1.7 the Settings page stored this window per brand, and the
+            // stored value beat the config. While such a row is left, the
+            // number in the config was never the one in force. Running on it
+            // could strip rows that were meant to stay, for good.
+            if ($this->hasWindowFromSettingsPage()) {
+                $this->components->error(
+                    'An anonymisation window from the old Settings page is still stored in brand_settings. '
+                    .'Set ACTIVITY_ANONYMIZE_AFTER_DAYS and delete the stored rows (see the 1.8.0 changelog), or pass --days. '
+                    .'Nothing was anonymised.'
+                );
+
+                return self::FAILURE;
+            }
+
             $days = config('activity.retention.anonymize_after_days');
             $source = 'activity.retention.anonymize_after_days';
 
@@ -61,7 +78,7 @@ class AnonymizeActivitiesCommand extends Command
             }
         }
 
-        if ($days !== null && (! ctype_digit((string) $days) || (int) $days < 1)) {
+        if ($days !== null && ! Settings::isWindow($days)) {
             $this->components->error($source.' must be a whole number of at least 1.');
 
             return self::FAILURE;
@@ -105,6 +122,15 @@ class AnonymizeActivitiesCommand extends Command
         $this->components->info('Anonymised '.$done.' activities.');
 
         return self::SUCCESS;
+    }
+
+    protected function hasWindowFromSettingsPage(): bool
+    {
+        return Schema::hasTable('brand_settings')
+            && DB::table('brand_settings')
+                ->where('namespace', Settings::settingsNamespace())
+                ->where('key', 'retention.anonymize_after_days')
+                ->exists();
     }
 
     protected function strip(Builder $query): int
