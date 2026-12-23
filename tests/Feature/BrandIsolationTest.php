@@ -115,3 +115,30 @@ it('deletes by the config window whichever brand starts the run', function (): v
     expect(BrandContext::withoutBrandScope(fn () => ActivityModel::count()))->toBe(2)
         ->and(config('activity.retention.days'))->toBe(365);
 });
+
+it('anonymises by the config window whichever brand starts the run', function (): void {
+    config()->set('activity.retention.anonymize_after_days', 365);
+
+    // Die Zahlen so, wie die alte Einstellungsseite sie geschrieben hat.
+    foreach ([[$this->brandA, 30], [$this->brandB, 90]] as [$brand, $days]) {
+        BrandContext::runFor($brand, fn () => app('brand-context.settings')
+            ->for('activity')->save(['retention.anonymize_after_days' => $days]));
+
+        foreach ([100, 400] as $age) {
+            BrandContext::runFor($brand, fn () => Activity::record('marketing.email_opened', [
+                'occurred_at' => now()->subDays($age),
+            ]));
+        }
+    }
+
+    foreach ([$this->brandA, $this->brandB] as $brand) {
+        BrandContext::setCurrent($brand);
+        $this->artisan('activity:anonymize')->assertSuccessful();
+    }
+
+    // Nur die beiden 400 Tage alten Zeilen, je Marke eine.
+    $anonymised = BrandContext::withoutBrandScope(fn () => ActivityModel::where('anonymized', true)->get());
+
+    expect($anonymised)->toHaveCount(2)
+        ->and($anonymised->every(fn ($row) => $row->occurred_at->lt(now()->subDays(365))))->toBeTrue();
+});

@@ -44,11 +44,11 @@ use Goldnead\BrandContext\Settings\SettingsRegistry;
  * - `retention.per_event_type`. Eine verschachtelte Abbildung von Ereignisart
  *   auf Tage. Sie bleibt in `config/activity.php`, wo die Zeile daneben
  *   erklärt, dass sie den globalen Wert schlägt.
- * - `retention.days`. Die Aufbewahrungsfrist gehört der Installation, nicht
- *   der Marke (Entscheidung 17.10.2026). `activity:prune` löscht über alle
- *   Marken nach dieser einen Zahl; eine Zahl je Marke würde gespeichert,
- *   aber nie gelesen. Sie steht in `config/activity.php`, und die Seite sagt
- *   das im Abschnitt Aufbewahrung.
+ * - `retention.days` und `retention.anonymize_after_days`. Die Fristen gehören
+ *   der Installation, nicht der Marke (Entscheidung 17.10.2026).
+ *   `activity:prune` und `activity:anonymize` laufen über alle Marken; eine
+ *   Zahl je Marke träfe auch die Zeilen der anderen. Sie stehen in
+ *   `config/activity.php`, und die Seite sagt das im Abschnitt Aufbewahrung.
  */
 class Settings implements ProvidesSettings
 {
@@ -94,6 +94,21 @@ class Settings implements ProvidesSettings
     }
 
     /**
+     * Ob eine Aufbewahrungsfrist eine ganze Zahl von Tagen ist, mindestens 1.
+     *
+     * `true` ist keine: env() macht aus `ACTIVITY_RETENTION_DAYS=true` einen
+     * Bool, und `(int) true` hieße ein Tag. Die Obergrenze steht da, weil
+     * `subDays()` bei PHP_INT_MAX in die Zukunft kippt, und dann ist jede
+     * Zeile zu alt.
+     */
+    public static function isWindow(mixed $days): bool
+    {
+        return ! is_bool($days) && filter_var($days, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => 99_999_999],
+        ]) !== false;
+    }
+
+    /**
      * @return array<int, array{title: string, description: string, fields: array<int, array<string, mixed>>}>
      */
     public static function settingsGroups(): array
@@ -129,23 +144,9 @@ class Settings implements ProvidesSettings
             [
                 'title' => __('activity::settings.groups.retention.title'),
                 'description' => __('activity::settings.groups.retention.description'),
-                'fields' => [
-                    // `retention.days` steht bewusst nicht hier: die Frist
-                    // gehört der Installation und liegt in config/activity.php.
-                    // Die Beschreibung der Gruppe sagt das.
-                    //
-                    // `nullable`, weil leer „alles behalten" heißt und das ein
-                    // anderer Zustand ist als eine Zahl.
-                    //
-                    // Und `min => 1`, obwohl jede erfundene Untergrenze falsch
-                    // ist: 0 ist der eine Wert, der keine Aufbewahrungsregel
-                    // ist, sondern „lösche den ganzen Bestand" — `subDays(0)`
-                    // ist jetzt, und alles ist älter als jetzt. Jede andere
-                    // Zahl ist eine vertretbare Politik, die niemand von hier
-                    // aus besser weiß, also steht der Boden dort, wo die
-                    // Bedeutung kippt, und nicht bei einer Wunschzahl.
-                    static::field('retention.anonymize_after_days', 'integer', ['min' => 1, 'nullable' => true]),
-                ],
+                // Bewusst leer: beide Fristen gehören der Installation und
+                // liegen in config/activity.php. Die Beschreibung sagt das.
+                'fields' => [],
             ],
             [
                 'title' => __('activity::settings.groups.cp.title'),

@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.8.0 — 2026-12-23
+
+### Fixed
+
+- `retention.anonymize_after_days` is one value for the whole installation, like `retention.days`. `activity:anonymize` works across every brand, but the Settings page stored a window per brand, and the run used the one of the brand it was started under. A brand with a short window anonymised the rows of the others too, and that cannot be undone. The field is gone from the Settings page. The page says where the value lives.
+- A window of `true` is refused by `activity:prune` and `activity:anonymize`. `ACTIVITY_RETENTION_DAYS=true` used to count as one day, so the next prune deleted everything older than that. A number so large that the cut-off date wraps into the future is refused too.
+- `null` for one type in `retention.per_event_type` keeps that type forever. `activity:prune` used to read it as zero days and deleted every row of the type.
+
+### Upgrading
+
+- **If you ever set the anonymisation window on the Settings page:** the stored value used to beat the config, now only the config counts. Compare the two before you run anything (`php artisan config:show activity.retention`), set the number you want in `ACTIVITY_ANONYMIZE_AFTER_DAYS` or in your published `config/activity.php`, then delete the stored rows: `DB::table('brand_settings')->where('namespace', 'activity')->where('key', 'retention.anonymize_after_days')->delete()`.
+- Until those rows are gone, `activity:anonymize` without options stops with an error and anonymises nothing. `--contact`, `--user`, `--anonymous-id` and `--days` work as before.
+- No migration.
+
 ## 1.7.0 — 2026-11-25
 
 ### Changed

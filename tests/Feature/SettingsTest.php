@@ -104,11 +104,12 @@ it('schaltet die Aufzeichnung ab, und es entsteht keine Zeile mehr', function ()
     expect(ActivityModel::withoutGlobalScopes()->count())->toBe(1);
 });
 
-it('bietet die Aufbewahrungsfrist nicht als Feld an, sie steht in der Config', function (): void {
+it('bietet die beiden Fristen nicht als Feld an, sie stehen in der Config', function (): void {
     // Entscheidung 17.10.2026: die Frist gehört der Installation. Ein Feld auf
     // der Seite würde eine Zahl anbieten, die der Lauf nicht liest.
     $keys = array_keys(app(SettingsRegistry::class)->fields('activity'));
 
-    expect($keys)->not->toContain('retention.days')
-        ->and($keys)->toContain('retention.anonymize_after_days');
+    expect($keys)->toContain('cp.per_page')
+        ->and($keys)->not->toContain('retention.days')
+        ->and($keys)->not->toContain('retention.anonymize_after_days');
 });

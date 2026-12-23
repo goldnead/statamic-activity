@@ -27,7 +27,7 @@ return [
 
         'retention' => [
             'title' => 'Aufbewahrung',
-            'description' => 'Beides greift erst, wenn activity:prune beziehungsweise activity:anonymize läuft, und beides ist dann unumkehrbar. Prüfen Sie eine Änderung vorher mit dem Zusatz --dry-run: der Befehl sagt Ihnen, wie viele Zeilen betroffen wären, ohne eine anzufassen. Die Aufbewahrungsfrist für activity:prune gilt für die ganze Installation und steht in config/activity.php, nicht hier. Die Anonymisierungsfrist gilt je Marke; activity:anonymize läuft über den gesamten Bestand und liest den Wert der Marke, unter der er gestartet wird. Aufbewahrungsfristen je Ereignisart bleiben in config/activity.php.',
+            'description' => 'Beides greift erst, wenn activity:prune beziehungsweise activity:anonymize läuft, und beides ist dann unumkehrbar. Beide Fristen gelten für die ganze Installation, also für alle Marken, und stehen in config/activity.php, nicht hier: ACTIVITY_RETENTION_DAYS und ACTIVITY_ANONYMIZE_AFTER_DAYS. Dort stehen auch die Fristen je Ereignisart. Prüfen Sie eine Änderung vorher mit dem Zusatz --dry-run: der Befehl sagt Ihnen, wie viele Zeilen betroffen wären, ohne eine anzufassen.',
         ],
 
         'cp' => [
@@ -76,15 +76,6 @@ return [
         'sanitizer_max_payload_bytes' => [
             'label' => 'Höchstgröße einer Nutzlast (Bytes)',
             'description' => 'Was darüber liegt, wird gekürzt, nicht verworfen. Kleiner setzen kürzt ab dem nächsten Ereignis; bereits geschriebene Zeilen bleiben so lang, wie sie sind.',
-        ],
-
-        'retention_days' => [
-            'label' => 'Aufbewahrung (Tage)',
-            'description' => 'Zeilen, die älter sind, löscht der nächste Lauf von activity:prune endgültig. Diese Zahl zu verkleinern ist deshalb kein Einstellen, sondern ein Löschauftrag mit Wirkung ab dem nächsten Lauf: von 365 auf 90 bedeutet, dass beim nächsten Lauf neun Monate Bestand verschwinden. Leer behält alles. Prüfen Sie eine Verkleinerung vorher mit activity:prune --dry-run.',
-        ],
-        'retention_anonymize_after_days' => [
-            'label' => 'Anonymisieren nach (Tagen)',
-            'description' => 'Meist das, was Sie statt Löschen wollen: der nächste Lauf von activity:anonymize entfernt aus älteren Zeilen die personenbezogenen Felder und lässt die zählbare Tatsache stehen. Auch das ist unumkehrbar. Leer heißt: nur auf ausdrückliche Anweisung, etwa auf eine Löschanfrage hin.',
         ],
 
         'cp_per_page' => [

@@ -27,7 +27,7 @@ return [
 
         'retention' => [
             'title' => 'Retention',
-            'description' => 'Both take effect when activity:prune and activity:anonymize run, and both are irreversible then. Check a change with --dry-run first: the command tells you how many rows would be affected without touching one. The retention window for activity:prune is one value for the whole installation and lives in config/activity.php, not here. The anonymisation window is held per brand; activity:anonymize works across the whole store and reads the value of the brand it is started under. Per-event-type windows stay in config/activity.php.',
+            'description' => 'Both take effect when activity:prune and activity:anonymize run, and both are irreversible then. Both windows apply to the whole installation, so to every brand, and live in config/activity.php, not here: ACTIVITY_RETENTION_DAYS and ACTIVITY_ANONYMIZE_AFTER_DAYS. The per-event-type windows are there too. Check a change with --dry-run first: the command tells you how many rows would be affected without touching one.',
         ],
 
         'cp' => [
@@ -76,15 +76,6 @@ return [
         'sanitizer_max_payload_bytes' => [
             'label' => 'Largest payload (bytes)',
             'description' => 'Anything above this is truncated, not dropped. Lowering it truncates from the next event on; rows already written stay as long as they are.',
-        ],
-
-        'retention_days' => [
-            'label' => 'Retention (days)',
-            'description' => 'Rows older than this are deleted for good by the next run of activity:prune. Lowering this number is therefore not a setting but a deletion order taking effect at the next run: from 365 to 90 means nine months of the store disappear when it next runs. Empty keeps everything. Check a reduction with activity:prune --dry-run first.',
-        ],
-        'retention_anonymize_after_days' => [
-            'label' => 'Anonymise after (days)',
-            'description' => 'Usually what you want instead of deletion: the next run of activity:anonymize strips the personal fields from older rows and leaves the countable fact standing. This is irreversible too. Empty means only on explicit instruction, such as an erasure request.',
         ],
 
         'cp_per_page' => [
